@@ -1,0 +1,7 @@
+{
+    "defaults": {
+        "run-as": "package"
+    },
+    "username": "agy_panel",
+    "groupname": "agy_panel"
+}

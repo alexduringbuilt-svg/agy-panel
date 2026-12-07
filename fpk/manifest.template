@@ -1,0 +1,11 @@
+appname               = agy_panel
+version               = {{VERSION}}
+display_name          = AGY Panel
+desc                  = Lightweight open-source web dashboard for the agy CLI: quota monitor, quick ops commands & custom prompts.
+arch                  = {{ARCH}}
+platform              = {{PLATFORM}}
+source                = thirdparty
+maintainer            = AGY Panel Community
+distributor           = AGY Panel Community
+desktop_uidir         = ui
+desktop_applaunchname = agy_panel.Application

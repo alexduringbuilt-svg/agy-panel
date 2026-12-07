@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "agy_panel.Application": {
+            "title": "AGY Panel",
+            "icon": "images/icon_{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "18765",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

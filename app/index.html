@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY Panel</title>
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #172033;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hover: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.11), transparent 36%),
+                  radial-gradient(circle at bottom left, rgba(129, 140, 248, 0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 16px 20px; background: rgba(17, 24, 39, 0.86); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img { width: 42px; height: 42px; border-radius: 11px; background: rgba(255,255,255,0.05); }
+    .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand .sub { font-size: 12.5px; color: var(--muted); }
+    .status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px;
+      padding: 5px 11px; border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.err { background: var(--red); }
+
+    .card {
+      background: rgba(17, 24, 39, 0.82); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); padding: 7px 13px; border-radius: 10px; font-size: 12.5px;
+      font-weight: 500; cursor: pointer; transition: all 0.16s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-hover); background: rgba(56, 189, 248, 0.14); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+    .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+    .btn-danger:hover:not(:disabled) { border-color: rgba(248,113,113,0.6); background: rgba(248,113,113,0.14); color: #fecaca; }
+
+    .quota-box { background: #0c1220; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .quota-groups { display: flex; flex-direction: column; gap: 14px; }
+    .q-group-title { font-size: 14px; font-weight: 600; color: #f8fafc; margin-bottom: 2px; }
+    .q-group-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .q-buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .q-bucket { background: rgba(23, 32, 51, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .q-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .q-name { font-size: 13px; color: #e2e8f0; font-weight: 500; }
+    .q-pct { font-size: 19px; font-weight: 700; color: var(--green); }
+    .q-pct.mid { color: var(--amber); }
+    .q-pct.low { color: var(--red); }
+    .q-bar { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; margin-bottom: 8px; }
+    .q-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #34d399, #38bdf8); transition: width 0.35s ease; }
+    .q-fill.mid { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+    .q-fill.low { background: linear-gradient(90deg, #f87171, #ef4444); }
+    .q-reset { font-size: 11.5px; color: var(--muted); }
+    .quota-pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: #cbd5e1; }
+
+    .login-guide {
+      background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 10px; padding: 14px 16px; color: #fde68a; font-size: 13px;
+    }
+    .login-guide code {
+      display: inline-block; background: rgba(0, 0, 0, 0.35); padding: 2px 8px; border-radius: 6px;
+      color: #f8fafc; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 4px 0;
+    }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab {
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; cursor: pointer;
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+    }
+    .tab.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #e0f2fe; }
+
+    .actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .action-btn {
+      position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); cursor: pointer; text-align: left;
+      transition: all 0.16s ease;
+    }
+    .action-btn:hover:not(:disabled) { border-color: var(--border-hover); background: rgba(56, 189, 248, 0.12); transform: translateY(-1px); }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .action-btn .t { font-size: 13.5px; font-weight: 600; }
+    .action-btn .d { font-size: 11.5px; color: var(--muted); }
+    .custom-del {
+      position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--muted);
+      padding: 2px 6px; border-radius: 6px; border: none; background: transparent; cursor: pointer;
+    }
+    .custom-del:hover { background: rgba(248,113,113,0.2); color: #fecaca; }
+
+    .custom-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    input[type="text"], input[type="password"], select {
+      background: #0c1220; border: 1px solid var(--border); border-radius: 9px;
+      color: var(--text); padding: 8px 12px; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .prompt-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.24);
+      color: #bae6fd; cursor: pointer;
+    }
+    .chip:hover { background: rgba(56, 189, 248, 0.2); }
+    .prompt-row { display: flex; gap: 10px; align-items: stretch; }
+    textarea {
+      flex: 1; min-height: 54px; max-height: 160px; resize: vertical;
+      background: #0c1220; border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); padding: 12px 14px; font-size: 13.5px; font-family: inherit; outline: none;
+    }
+
+    .output-pre {
+      background: #070b14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; min-height: 150px; max-height: 460px; overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;
+    }
+    .meta { font-size: 12px; color: var(--muted); }
+    footer {
+      text-align: center; font-size: 12px; color: var(--muted); padding: 6px 0 14px; opacity: 0.8;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px; display: flex; flex-direction: column; gap: 12px;
+    }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .prompt-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <img src="/icon.png" alt="AGY Panel" />
+        <div>
+          <h1 data-i18n="title">AGY Panel</h1>
+          <div class="sub" id="host-sub">Loading...</div>
+        </div>
+      </div>
+      <div class="status-row">
+        <span class="pill"><span class="dot" id="auth-dot"></span><span id="auth-text">...</span></span>
+        <span class="pill" id="ver-pill">agy --</span>
+        <label class="pill" style="cursor:pointer;">
+          <input type="checkbox" id="auto-refresh" onchange="toggleAutoRefresh()" />
+          <span data-i18n="autoRefresh">5m 自动刷新</span>
+        </label>
+        <button class="btn" onclick="toggleLang()" id="lang-btn">EN</button>
+        <button class="btn" onclick="loadUsage()" data-i18n="refreshQuota">🔄 刷新额度</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title" data-i18n="quotaTitle">📊 模型额度监控（Quota）</div>
+        <span class="meta" id="usage-time">--</span>
+      </div>
+      <div id="quota-container" class="quota-box">
+        <div class="quota-pre">Loading...</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title" data-i18n="actionsTitle">⚡ 常用快捷命令</div>
+        <span class="meta" data-i18n="actionsSub">点击按钮直接在宿主机执行</span>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('all', this)" data-i18n="tabAll">全部</button>
+        <button class="tab" onclick="switchTab('cli', this)" data-i18n="tabCli">CLI 管理</button>
+        <button class="tab" onclick="switchTab('ops', this)" data-i18n="tabOps">NAS & 网络运维</button>
+        <button class="tab" onclick="switchTab('custom', this)" data-i18n="tabCustom">自定义按钮</button>
+      </div>
+      <div class="actions-grid" id="actions-grid"></div>
+
+      <div class="custom-form" id="custom-form">
+        <input type="text" id="custom-title" style="flex:0 0 180px;" data-i18n-placeholder="customTitlePh" placeholder="按钮名称（如：查大文件）" />
+        <input type="text" id="custom-prompt" style="flex:1; min-width:220px;" data-i18n-placeholder="customPromptPh" placeholder="发送给 agy 的 Prompt 指令..." />
+        <button class="btn btn-primary" onclick="addCustomAction()" data-i18n="addCustom">+ 添加自定义按钮</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title" data-i18n="promptTitle">💬 向宿主机 agy 发送指令</div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <select id="model-select" title="Model"><option value="">Default Model</option></select>
+          <span class="meta">Ctrl + Enter</span>
+        </div>
+      </div>
+      <div class="prompt-wrap">
+        <div class="chips" id="prompt-chips"></div>
+        <div class="prompt-row">
+          <textarea id="prompt-input" data-i18n-placeholder="promptPh" placeholder="输入你想让 agy 在宿主机排查或执行的问题..."></textarea>
+          <button class="btn btn-primary" id="send-btn" onclick="sendPrompt()" data-i18n="sendBtn">发送执行</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title"><span data-i18n="outputTitle">🖥️ 命令输出</span> <span class="meta" id="out-meta"></span></div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" onclick="copyOutput()" data-i18n="copyBtn">📋 复制</button>
+          <button class="btn btn-sm" onclick="clearOutput()" data-i18n="clearBtn">🧹 清空</button>
+        </div>
+      </div>
+      <pre class="output-pre" id="output"></pre>
+    </section>
+
+    <footer data-i18n="footer">
+      AGY Panel · Unofficial open-source community dashboard for the agy CLI. Not affiliated with or endorsed by Google.
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal">
+      <h3 data-i18n="authTitle">🔐 访问令牌验证</h3>
+      <p class="meta" data-i18n="authDesc">当前面板已启用 AGY_PANEL_TOKEN 保护，请输入访问令牌：</p>
+      <input type="password" id="token-input" placeholder="Token" />
+      <button class="btn btn-primary" onclick="saveToken()" data-i18n="authSubmit">确认进入</button>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      zh: {
+        title: 'AGY Panel 控制台',
+        autoRefresh: '5分钟自动刷新',
+        refreshQuota: '🔄 刷新额度',
+        quotaTitle: '📊 模型额度监控（Quota）',
+        actionsTitle: '⚡ 常用快捷命令',
+        actionsSub: '点击按钮直接在宿主机执行',
+        tabAll: '全部', tabCli: 'CLI 管理', tabOps: 'NAS & 网络运维', tabCustom: '自定义按钮',
+        customTitlePh: '按钮名称（如：查大文件）',
+        customPromptPh: '发送给 agy 的 Prompt 指令...',
+        addCustom: '+ 添加自定义按钮',
+        promptTitle: '💬 向宿主机 agy 发送指令',
+        promptPh: '输入你想让 agy 在宿主机排查或执行的问题...',
+        sendBtn: '发送执行',
+        outputTitle: '🖥️ 命令输出',
+        copyBtn: '📋 复制', clearBtn: '🧹 清空',
+        ready: '准备就绪。点击上方任意快捷按钮或发送指令即可查看结果。',
+        loggedIn: '已登录', notLoggedIn: '尚未登录', queryErr: '查询异常',
+        weekly: '每周剩余额度', fiveHour: '5 小时剩余额度',
+        resetAt: '重置时间', inTime: '后重置',
+        authTitle: '🔐 访问令牌验证',
+        authDesc: '当前面板已启用 AGY_PANEL_TOKEN 保护，请输入访问令牌：',
+        authSubmit: '确认进入',
+        footer: 'AGY Panel · 第三方开源社区控制面板，与 Google 无任何关联或授权关系（MIT License）。',
+        chips: [
+          ['排查 IPv6 DNS 超时', '帮我排查一下当前主机 IPv6 DNS 解析偶尔超时的问题，只检查不修改'],
+          ['查系统盘大目录', '检查当前系统盘 / 占用空间最大的前 10 个目录'],
+          ['查 Docker 占用', '检查当前正在运行的 Docker 容器及内存占用情况'],
+          ['测试外网连通性', '测试本机到 Google、GitHub 和国内常用站点的网络连通性']
+        ],
+        actions: [
+          { id: 'usage', cat: 'cli', t: '📊 查询额度', d: 'agy usage' },
+          { id: 'models', cat: 'cli', t: '🤖 可用模型', d: 'agy models' },
+          { id: 'plugins', cat: 'cli', t: '🧩 已装插件', d: 'agy plugin list' },
+          { id: 'mcp', cat: 'cli', t: '🔌 MCP 服务', d: 'agy mcp list' },
+          { id: 'conversations', cat: 'cli', t: '🗂️ 历史会话', d: 'agy conversations list' },
+          { id: 'remote_status', cat: 'cli', t: '📡 远程控制状态', d: 'remote-control status' },
+          { id: 'remote_start', cat: 'cli', t: '🚀 启动远程控制', d: '网页/手机远程接管' },
+          { id: 'remote_stop', cat: 'cli', t: '⏹️ 停止远程控制', d: '关闭远程会话' },
+          { id: 'agy_update', cat: 'cli', t: '🔄 更新 agy', d: '升级 CLI 至最新版' },
+          { id: 'net_check', cat: 'ops', t: '🌐 网络 & DNS 体检', d: '路由 / DNS / 延迟秒测' },
+          { id: 'ai_net_debug', cat: 'ops', t: '🩺 AI 诊断网络', d: 'agy 自动分析网络状态' },
+          { id: 'sys_status', cat: 'ops', t: '💻 系统资源状态', d: '负载 / 内存 / 磁盘' },
+          { id: 'docker_status', cat: 'ops', t: '🐳 Docker 容器', d: '运行列表与资源快照' }
+        ]
+      },
+      en: {
+        title: 'AGY Panel',
+        autoRefresh: '5m Auto-Refresh',
+        refreshQuota: '🔄 Refresh Quota',
+        quotaTitle: '📊 Quota Monitor',
+        actionsTitle: '⚡ Quick Actions',
+        actionsSub: 'Run common commands directly on the host',
+        tabAll: 'All', tabCli: 'CLI Management', tabOps: 'NAS & Network Ops', tabCustom: 'Custom',
+        customTitlePh: 'Button title (e.g. Top Disk)',
+        customPromptPh: 'Prompt to send to agy...',
+        addCustom: '+ Add Custom Button',
+        promptTitle: '💬 Ask agy on Host',
+        promptPh: 'Type any troubleshooting or ops prompt for agy...',
+        sendBtn: 'Run',
+        outputTitle: '🖥️ Output',
+        copyBtn: '📋 Copy', clearBtn: '🧹 Clear',
+        ready: 'Ready. Click any quick action above or send a custom prompt.',
+        loggedIn: 'Signed In', notLoggedIn: 'Not Signed In', queryErr: 'Error',
+        weekly: 'Weekly Remaining', fiveHour: '5-Hour Remaining',
+        resetAt: 'Resets', inTime: 'left',
+        authTitle: '🔐 Access Token Required',
+        authDesc: 'This panel is protected by AGY_PANEL_TOKEN. Please enter your token:',
+        authSubmit: 'Unlock',
+        footer: 'AGY Panel · Unofficial open-source community dashboard for the agy CLI. Not affiliated with or endorsed by Google (MIT License).',
+        chips: [
+          ['Diagnose DNS', 'Inspect /etc/resolv.conf, IPv4/IPv6 DNS resolution, and latency without making changes'],
+          ['Top Disk Usage', 'Show the top 10 largest directories on the root filesystem /'],
+          ['Docker Memory', 'Check running Docker containers and highlight top memory consumers'],
+          ['Connectivity Check', 'Test outbound HTTP/HTTPS connectivity and latency to common endpoints']
+        ],
+        actions: [
+          { id: 'usage', cat: 'cli', t: '📊 Quota Usage', d: 'agy usage' },
+          { id: 'models', cat: 'cli', t: '🤖 Models', d: 'agy models' },
+          { id: 'plugins', cat: 'cli', t: '🧩 Plugins', d: 'agy plugin list' },
+          { id: 'mcp', cat: 'cli', t: '🔌 MCP Servers', d: 'agy mcp list' },
+          { id: 'conversations', cat: 'cli', t: '🗂️ Conversations', d: 'agy conversations list' },
+          { id: 'remote_status', cat: 'cli', t: '📡 Remote Status', d: 'remote-control status' },
+          { id: 'remote_start', cat: 'cli', t: '🚀 Start Remote', d: 'Enable web/mobile control' },
+          { id: 'remote_stop', cat: 'cli', t: '⏹️ Stop Remote', d: 'Stop remote session' },
+          { id: 'agy_update', cat: 'cli', t: '🔄 Update agy', d: 'Update CLI binary' },
+          { id: 'net_check', cat: 'ops', t: '🌐 Network & DNS', d: 'Routes / DNS / Latency' },
+          { id: 'ai_net_debug', cat: 'ops', t: '🩺 AI Net Debug', d: 'AI network diagnosis' },
+          { id: 'sys_status', cat: 'ops', t: '💻 System Health', d: 'Load / RAM / Disk' },
+          { id: 'docker_status', cat: 'ops', t: '🐳 Docker Status', d: 'Containers & stats' }
+        ]
+      }
+    };
+
+    let lang = localStorage.getItem('agy_panel_lang') || ((navigator.language || '').startsWith('zh') ? 'zh' : 'en');
+    let currentTab = 'all';
+    let customActions = [];
+    let busy = false;
+    let refreshTimer = null;
+
+    function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+    function getToken() { return localStorage.getItem('agy_panel_token') || ''; }
+    function apiHeaders(extra = {}) {
+      const h = { ...extra };
+      if (getToken()) h['X-Auth-Token'] = getToken();
+      return h;
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, { ...opts, headers: apiHeaders(opts.headers || {}) });
+      if (res.status === 401) {
+        document.getElementById('auth-modal').classList.add('open');
+        throw new Error('Unauthorized');
+      }
+      return res.json();
+    }
+
+    function saveToken() {
+      const val = document.getElementById('token-input').value.trim();
+      localStorage.setItem('agy_panel_token', val);
+      document.getElementById('auth-modal').classList.remove('open');
+      initAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function formatCountdown(iso) {
+      if (!iso) return '';
+      const diff = new Date(iso).getTime() - Date.now();
+      if (diff <= 0) return '';
+      const mins = Math.floor(diff / 60000);
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      if (lang === 'zh') {
+        return (d ? `${d}天` : '') + (h ? `${h}小时` : '') + `${m}分钟`;
+      }
+      return (d ? `${d}d ` : '') + (h ? `${h}h ` : '') + `${m}m`;
+    }
+
+    function applyI18n() {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.getElementById('lang-btn').textContent = lang === 'zh' ? 'EN' : '中文';
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+      const chipsEl = document.getElementById('prompt-chips');
+      chipsEl.innerHTML = t('chips').map(([label, prompt]) =>
+        `<span class="chip" onclick="fillPrompt('${escapeHtml(prompt).replace(/'/g, "\\'")}')">${escapeHtml(label)}</span>`
+      ).join('');
+      if (!document.getElementById('output').textContent.trim()) {
+        document.getElementById('output').textContent = t('ready');
+      }
+      renderActions();
+    }
+
+    function toggleLang() {
+      lang = lang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('agy_panel_lang', lang);
+      applyI18n();
+      loadUsage();
+    }
+
+    function switchTab(tab, el) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderActions();
+    }
+
+    function renderActions() {
+      const grid = document.getElementById('actions-grid');
+      const builtin = t('actions').filter(a => currentTab === 'all' || currentTab === a.cat);
+      const showCustom = currentTab === 'all' || currentTab === 'custom';
+      let html = builtin.map(a => `
+        <button class="action-btn" onclick="runAction('${a.id}')" ${busy ? 'disabled' : ''}>
+          <span class="t">${escapeHtml(a.t)}</span>
+          <span class="d">${escapeHtml(a.d)}</span>
+        </button>`).join('');
+      if (showCustom) {
+        html += customActions.map(c => `
+          <div class="action-btn" onclick="runCustomPrompt('${c.id}')" style="cursor:pointer;">
+            <button class="custom-del" title="Delete" onclick="event.stopPropagation(); deleteCustomAction('${c.id}')">✕</button>
+            <span class="t">⭐ ${escapeHtml(c.title)}</span>
+            <span class="d">${escapeHtml(c.prompt.slice(0, 32))}${c.prompt.length > 32 ? '...' : ''}</span>
+          </div>`).join('');
+      }
+      grid.innerHTML = html;
+    }
+
+    function setBusy(state, label) {
+      busy = state;
+      document.querySelectorAll('.action-btn, #send-btn').forEach(el => el.disabled = state);
+      if (state) {
+        document.getElementById('out-meta').textContent = `· ${label} ...`;
+        document.getElementById('output').textContent = `⏳ Running "${label}"...`;
+      }
+    }
+
+    async function loadInfo() {
+      try {
+        const data = await apiFetch('/api/info');
+        document.getElementById('ver-pill').textContent = `agy v${data.version}`;
+        document.getElementById('host-sub').textContent = `${data.user}@${data.hostname} · :${data.port}`;
+      } catch (e) {}
+    }
+
+    async function loadModels() {
+      try {
+        const data = await apiFetch('/api/models');
+        const sel = document.getElementById('model-select');
+        const first = '<option value="">Default Model</option>';
+        sel.innerHTML = first + (data.models || []).map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      } catch (e) {}
+    }
+
+    async function loadCustomActions() {
+      try {
+        const data = await apiFetch('/api/custom-actions');
+        customActions = data.items || [];
+        renderActions();
+      } catch (e) {}
+    }
+
+    async function addCustomAction() {
+      const titleEl = document.getElementById('custom-title');
+      const promptEl = document.getElementById('custom-prompt');
+      const title = titleEl.value.trim();
+      const prompt = promptEl.value.trim();
+      if (!title || !prompt) return;
+      try {
+        const data = await apiFetch('/api/custom-actions', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ title, prompt })
+        });
+        customActions = data.items || [];
+        titleEl.value = '';
+        promptEl.value = '';
+        renderActions();
+      } catch (e) {}
+    }
+
+    async function deleteCustomAction(id) {
+      try {
+        const data = await apiFetch(`/api/custom-actions/${id}`, { method: 'DELETE' });
+        customActions = data.items || [];
+        renderActions();
+      } catch (e) {}
+    }
+
+    function runCustomPrompt(id) {
+      const item = customActions.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById('prompt-input').value = item.prompt;
+      sendPrompt();
+    }
+
+    async function loadUsage() {
+      const box = document.getElementById('quota-container');
+      const dot = document.getElementById('auth-dot');
+      const authText = document.getElementById('auth-text');
+      box.innerHTML = '<div class="quota-pre">⏳ Loading quota...</div>';
+      try {
+        const data = await apiFetch('/api/usage');
+        document.getElementById('usage-time').textContent = `${new Date().toLocaleTimeString()} (${data.elapsed}s)`;
+        if (data.logged_in) {
+          dot.className = 'dot ok';
+          authText.textContent = t('loggedIn');
+          const groups = data.parsed?.command?.data?.groups;
+          if (Array.isArray(groups) && groups.length > 0) {
+            box.innerHTML = '<div class="quota-groups">' + groups.map(g => {
+              const bucketsHtml = (g.buckets || []).map(b => {
+                const pct = Math.round((Number(b.remaining_fraction) || 0) * 100);
+                const cls = pct <= 20 ? 'low' : (pct <= 50 ? 'mid' : '');
+                const resetStr = b.reset_time ? new Date(b.reset_time).toLocaleString() : '-';
+                const cd = formatCountdown(b.reset_time);
+                const labelMap = { 'weekly': t('weekly'), '5h': t('fiveHour') };
+                const bName = labelMap[b.window] || b.name || b.id;
+                return `<div class="q-bucket">
+                  <div class="q-row"><span class="q-name">${escapeHtml(bName)}</span><span class="q-pct ${cls}">${pct}%</span></div>
+                  <div class="q-bar"><div class="q-fill ${cls}" style="width:${pct}%"></div></div>
+                  <div class="q-reset">${t('resetAt')}: ${escapeHtml(resetStr)}${cd ? ` (${escapeHtml(cd)} ${t('inTime')})` : ''}</div>
+                </div>`;
+              }).join('');
+              return `<div>
+                <div class="q-group-title">${escapeHtml(g.name || 'Models')}</div>
+                ${g.description ? `<div class="q-group-desc">${escapeHtml(g.description)}</div>` : ''}
+                <div class="q-buckets">${bucketsHtml}</div>
+              </div>`;
+            }).join('') + '</div>';
+          } else {
+            box.innerHTML = `<div class="quota-pre">${escapeHtml(data.raw || '')}</div>`;
+          }
+        } else {
+          dot.className = 'dot warn';
+          authText.textContent = t('notLoggedIn');
+          box.innerHTML = `<div class="login-guide">
+            <strong>⚠️ agy CLI is not signed in yet</strong><br/>
+            Run <code>agy</code> in your host SSH terminal to complete one-time OAuth login, then click Refresh.<br/>
+            <div style="margin-top:6px;font-size:12px;opacity:0.85;">${escapeHtml(data.raw || '')}</div>
+          </div>`;
+        }
+      } catch (e) {
+        if (e.message !== 'Unauthorized') {
+          dot.className = 'dot err';
+          authText.textContent = t('queryErr');
+          box.innerHTML = `<div class="quota-pre">${escapeHtml(e.message)}</div>`;
+        }
+      }
+    }
+
+    async function runAction(actionId) {
+      if (busy) return;
+      setBusy(true, actionId);
+      try {
+        const data = await apiFetch('/api/action', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ action: actionId })
+        });
+        const text = [data.stdout, data.stderr].filter(Boolean).join('\n').trim() || '(Done, no output)';
+        document.getElementById('out-meta').textContent = `· ${data.label || actionId} · ${data.ok ? '✅ OK' : '⚠️ Exit ' + data.code} · ${data.elapsed}s`;
+        document.getElementById('output').textContent = text;
+        if (actionId === 'usage') loadUsage();
+      } catch (e) {
+        document.getElementById('out-meta').textContent = '· ❌ Failed';
+        document.getElementById('output').textContent = e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function sendPrompt() {
+      if (busy) return;
+      const prompt = document.getElementById('prompt-input').value.trim();
+      const model = document.getElementById('model-select').value;
+      if (!prompt) return;
+      setBusy(true, 'agy -p');
+      try {
+        const data = await apiFetch('/api/prompt', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ prompt, model })
+        });
+        const text = [data.stdout, data.stderr].filter(Boolean).join('\n').trim() || '(No output)';
+        document.getElementById('out-meta').textContent = `· ${data.label || 'agy'} · ${data.ok ? '✅ OK' : '⚠️ Exit ' + data.code} · ${data.elapsed}s`;
+        document.getElementById('output').textContent = text;
+      } catch (e) {
+        document.getElementById('out-meta').textContent = '· ❌ Failed';
+        document.getElementById('output').textContent = e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function toggleAutoRefresh() {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      if (document.getElementById('auto-refresh').checked) {
+        refreshTimer = setInterval(loadUsage, 300000);
+      }
+    }
+
+    function fillPrompt(text) {
+      const el = document.getElementById('prompt-input');
+      el.value = text;
+      el.focus();
+    }
+    function copyOutput() { navigator.clipboard?.writeText(document.getElementById('output').textContent); }
+    function clearOutput() { document.getElementById('output').textContent = ''; document.getElementById('out-meta').textContent = ''; }
+
+    document.getElementById('prompt-input').addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') sendPrompt();
+    });
+
+    function initAll() {
+      applyI18n();
+      loadInfo();
+      loadUsage();
+      loadModels();
+      loadCustomActions();
+    }
+    initAll();
+  </script>
+</body>
+</html>
