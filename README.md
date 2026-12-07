@@ -33,6 +33,12 @@
 <a id="中文说明"></a>
 ## 🇨🇳 中文说明
 
+### 🎬 视频演示（Video Demo）
+[![AGY Panel 中文演示视频](assets/demo_preview.jpg)](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+
+- 📺 **中文解说演示视频（1080p · 中英双语字幕）**：[点击观看 / 下载 `AGY_Panel_v1.2_ZH_Bilibili.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+- ▶️ **English Demo Video (1080p · Bilingual Subtitles)**: [Watch / Download `AGY_Panel_v1.2_EN_YouTube.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
+
 ### 功能特性
 - **📊 实时额度监控**：彩色进度条直观展示「每周剩余额度」与「5 小时剩余额度」，附带本地重置时间、实时倒计时及 5 分钟自动刷新开关。
 - **🧩 CLI 生态管理**：一键查看可用模型（`agy models`）、已装插件（`agy plugin list`）、MCP 服务（`agy mcp list`）、历史会话（`agy conversations list`）及一键升级（`agy update`）。
@@ -99,6 +105,12 @@ AGY_PANEL_PORT=18765 AGY_PANEL_TOKEN="你的访问令牌" ./scripts/install.sh
 
 <a id="english-documentation"></a>
 ## 🇬🇧 English Documentation
+
+### 🎬 Video Demo
+[![AGY Panel Demo Video](assets/demo_preview.jpg)](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
+
+- ▶️ **English Demo Video (1080p · Bilingual Subtitles)**: [Watch / Download `AGY_Panel_v1.2_EN_YouTube.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
+- 📺 **Chinese Demo Video (1080p · Bilingual Subtitles)**: [Watch / Download `AGY_Panel_v1.2_ZH_Bilibili.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
 
 ### Features
 - **📊 Real-Time Quota Monitor**: Visual progress bars for Weekly and 5-Hour remaining limits, local reset timestamps, live countdowns, and optional 5-minute auto-refresh.

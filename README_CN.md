@@ -29,6 +29,15 @@
 
 ---
 
+## 🎬 视频演示
+
+[![AGY Panel 中文演示视频](assets/demo_preview.jpg)](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+
+- 📺 **中文解说演示视频（1080p · 中英双语字幕）**：[点击观看 / 下载 `AGY_Panel_v1.2_ZH_Bilibili.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+- ▶️ **English Demo Video (1080p · Bilingual Subtitles)**: [Watch / Download `AGY_Panel_v1.2_EN_YouTube.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
+
+---
+
 ## 功能特性
 
 - **📊 实时额度监控**：彩色进度条直观展示「每周剩余额度」与「5 小时剩余额度」，附带本地重置时间、实时倒计时及 5 分钟自动刷新开关。
