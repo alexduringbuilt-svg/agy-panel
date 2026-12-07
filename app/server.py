@@ -91,7 +91,13 @@ echo "=== Resource Usage (Snapshot) ==="
 docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}" 2>&1
 """
 
-def build_agy_prompt_cmd(prompt: str, model: str = "", effort: str = "low"):
+def build_agy_prompt_cmd(
+    prompt: str,
+    model: str = "",
+    effort: str = "low",
+    conversation_id: str = "",
+    json_output: bool = False,
+):
     cmd = [AGY_BIN]
     if ALLOW_TOOLS:
         cmd.append("--dangerously-skip-permissions")
@@ -99,6 +105,10 @@ def build_agy_prompt_cmd(prompt: str, model: str = "", effort: str = "low"):
         cmd += ["--model", model]
     if effort in ("low", "medium", "high", "xhigh", "max"):
         cmd += ["--effort", effort]
+    if conversation_id:
+        cmd += ["--conversation", conversation_id]
+    if json_output:
+        cmd += ["--output-format", "json"]
     cmd += ["--print-timeout", f"{max(PROMPT_TIMEOUT - 5, 30)}s", "-p", prompt]
     return cmd
 
@@ -405,11 +415,34 @@ class PanelHandler(BaseHTTPRequestHandler):
             prompt = str(payload.get("prompt", "")).strip()
             model = str(payload.get("model", "")).strip()
             effort = str(payload.get("effort", "low")).strip().lower()
+            conv_id = str(payload.get("conversation_id", "")).strip()
             if not prompt:
                 self._send_json({"ok": False, "stderr": "Prompt cannot be empty"}, status=400)
                 return
-            cmd = build_agy_prompt_cmd(prompt=prompt, model=model, effort=effort)
+            cmd = build_agy_prompt_cmd(
+                prompt=prompt,
+                model=model,
+                effort=effort,
+                conversation_id=conv_id,
+                json_output=True,
+            )
             res = run_cmd(cmd=cmd, timeout=PROMPT_TIMEOUT)
+            new_conv_id = conv_id
+            tokens = None
+            if res["stdout"].strip():
+                try:
+                    parsed = json.loads(res["stdout"])
+                    if isinstance(parsed, dict):
+                        if parsed.get("conversation_id"):
+                            new_conv_id = parsed["conversation_id"]
+                        if "response" in parsed and parsed["response"] is not None:
+                            res["stdout"] = str(parsed["response"])
+                        if isinstance(parsed.get("usage"), dict):
+                            tokens = parsed["usage"].get("total_tokens")
+                except Exception:
+                    pass
+            res["conversation_id"] = new_conv_id
+            res["total_tokens"] = tokens
             short = prompt[:42] + ("..." if len(prompt) > 42 else "")
             res["label"] = f"agy{' --model ' + model if model else ''} -p \"{short}\""
             self._send_json(res)

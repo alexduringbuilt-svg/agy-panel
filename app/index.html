@@ -152,6 +152,15 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;
     }
+    .chat-history {
+      display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto;
+      padding: 10px; background: #0a0f1c; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .chat-history:empty { display: none; }
+    .chat-msg { padding: 10px 13px; border-radius: 10px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+    .chat-msg.user { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.28); align-self: flex-end; max-width: 88%; }
+    .chat-msg.ai { background: rgba(23, 32, 51, 0.9); border: 1px solid var(--border); align-self: flex-start; max-width: 96%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+    .chat-msg .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-family: inherit; }
     .meta { font-size: 12px; color: var(--muted); }
     footer {
       text-align: center; font-size: 12px; color: var(--muted); padding: 6px 0 14px; opacity: 0.8;
@@ -225,8 +234,9 @@
 
     <section class="card">
       <div class="card-header">
-        <div class="card-title" data-i18n="promptTitle">💬 向宿主机 agy 发送指令</div>
+        <div class="card-title"><span data-i18n="promptTitle">💬 与宿主机 agy 连续对话</span> <span class="pill" id="conv-pill">🧠 新对话</span></div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="resetConversation()" data-i18n="newChatBtn">🆕 新对话</button>
           <select id="model-select" title="Model"><option value="">Default Model</option></select>
           <select id="effort-select" title="Reasoning Effort">
             <option value="low" selected>Fast (low)</option>
@@ -237,9 +247,10 @@
         </div>
       </div>
       <div class="prompt-wrap">
+        <div class="chat-history" id="chat-history"></div>
         <div class="chips" id="prompt-chips"></div>
         <div class="prompt-row">
-          <textarea id="prompt-input" data-i18n-placeholder="promptPh" placeholder="输入你想让 agy 在宿主机排查或执行的问题..."></textarea>
+          <textarea id="prompt-input" data-i18n-placeholder="promptPh" placeholder="输入你想让 agy 在宿主机排查或执行的问题（支持多轮连续追问）..."></textarea>
           <button class="btn btn-primary" id="send-btn" onclick="sendPrompt()" data-i18n="sendBtn">发送执行</button>
         </div>
       </div>
@@ -283,8 +294,11 @@
         customTitlePh: '按钮名称（如：查大文件）',
         customPromptPh: '发送给 agy 的 Prompt 指令...',
         addCustom: '+ 添加自定义按钮',
-        promptTitle: '💬 向宿主机 agy 发送指令',
-        promptPh: '输入你想让 agy 在宿主机排查或执行的问题...',
+        promptTitle: '💬 与宿主机 agy 连续对话',
+        newChatBtn: '🆕 新对话',
+        convNew: '🧠 新对话（自动记忆上下文）',
+        convActive: '🧠 连续记忆中',
+        promptPh: '输入你想让 agy 排查或执行的问题（记住上下文，可连续追问）...',
         sendBtn: '发送执行',
         outputTitle: '🖥️ 命令输出',
         copyBtn: '📋 复制', clearBtn: '🧹 清空',
@@ -329,8 +343,11 @@
         customTitlePh: 'Button title (e.g. Top Disk)',
         customPromptPh: 'Prompt to send to agy...',
         addCustom: '+ Add Custom Button',
-        promptTitle: '💬 Ask agy on Host',
-        promptPh: 'Type any troubleshooting or ops prompt for agy...',
+        promptTitle: '💬 Multi-Turn Chat with agy',
+        newChatBtn: '🆕 New Chat',
+        convNew: '🧠 New Chat (Memory ON)',
+        convActive: '🧠 Context Active',
+        promptPh: 'Ask agy to inspect or fix things on this host (multi-turn memory enabled)...',
         sendBtn: 'Run',
         outputTitle: '🖥️ Output',
         copyBtn: '📋 Copy', clearBtn: '🧹 Clear',
@@ -372,6 +389,35 @@
     let busy = false;
     let refreshTimer = null;
     let elapsedTimer = null;
+    let activeConvId = localStorage.getItem('agy_panel_conv_id') || '';
+    let chatHistory = [];
+    try { chatHistory = JSON.parse(localStorage.getItem('agy_panel_chat_history') || '[]') || []; } catch (e) { chatHistory = []; }
+
+    function updateConvBadge() {
+      const pill = document.getElementById('conv-pill');
+      if (!pill) return;
+      pill.textContent = activeConvId ? `${t('convActive')} · #${activeConvId.slice(0, 8)}` : t('convNew');
+    }
+
+    function renderChatHistory() {
+      const box = document.getElementById('chat-history');
+      if (!box) return;
+      box.innerHTML = chatHistory.map(m => `
+        <div class="chat-msg ${m.role}">
+          <div class="msg-meta">${m.role === 'user' ? '👤 You' : '🤖 agy'}${m.meta ? ' · ' + escapeHtml(m.meta) : ''}</div>
+          <div>${escapeHtml(m.text)}</div>
+        </div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function resetConversation() {
+      activeConvId = '';
+      chatHistory = [];
+      localStorage.removeItem('agy_panel_conv_id');
+      localStorage.removeItem('agy_panel_chat_history');
+      updateConvBadge();
+      renderChatHistory();
+    }
 
     function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
     function getToken() { return localStorage.getItem('agy_panel_token') || ''; }
@@ -428,6 +474,8 @@
         document.getElementById('output').textContent = t('ready');
       }
       renderActions();
+      updateConvBadge();
+      renderChatHistory();
     }
 
     function toggleLang() {
@@ -442,6 +490,8 @@
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       if (el) el.classList.add('active');
       renderActions();
+      updateConvBadge();
+      renderChatHistory();
     }
 
     function renderActions() {
@@ -616,19 +666,34 @@
 
     async function sendPrompt() {
       if (busy) return;
-      const prompt = document.getElementById('prompt-input').value.trim();
+      const inputEl = document.getElementById('prompt-input');
+      const prompt = inputEl.value.trim();
       const model = document.getElementById('model-select').value;
       const effort = document.getElementById('effort-select').value;
       if (!prompt) return;
-      setBusy(true, 'agy -p');
+      chatHistory.push({ role: 'user', text: prompt, meta: new Date().toLocaleTimeString() });
+      renderChatHistory();
+      inputEl.value = '';
+      setBusy(true, activeConvId ? 'agy --conversation' : 'agy -p');
       try {
         const data = await apiFetch('/api/prompt', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ prompt, model, effort })
+          body: JSON.stringify({ prompt, model, effort, conversation_id: activeConvId })
         });
+        if (data.conversation_id) {
+          activeConvId = data.conversation_id;
+          localStorage.setItem('agy_panel_conv_id', activeConvId);
+          updateConvBadge();
+        }
         const text = [data.stdout, data.stderr].filter(Boolean).join('\n').trim() || '(No output)';
-        document.getElementById('out-meta').textContent = `· ${data.label || 'agy'} · ${data.ok ? '✅ OK' : '⚠️ Exit ' + data.code} · ${data.elapsed}s`;
+        const tokStr = data.total_tokens ? ` · ${data.total_tokens} tok` : '';
+        const metaStr = `${data.ok ? '✅ OK' : '⚠️ Exit ' + data.code} · ${data.elapsed}s${tokStr}`;
+        chatHistory.push({ role: 'ai', text, meta: metaStr });
+        if (chatHistory.length > 30) chatHistory = chatHistory.slice(-30);
+        localStorage.setItem('agy_panel_chat_history', JSON.stringify(chatHistory));
+        renderChatHistory();
+        document.getElementById('out-meta').textContent = `· ${data.label || 'agy'} · ${metaStr}`;
         document.getElementById('output').textContent = text;
       } catch (e) {
         document.getElementById('out-meta').textContent = '· ❌ Failed';
