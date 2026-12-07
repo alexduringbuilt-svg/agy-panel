@@ -55,6 +55,18 @@ def resolve_agy_bin() -> str:
 
 
 AGY_BIN = resolve_agy_bin()
+_VERSION_CACHE = {"value": None, "ts": 0.0}
+
+
+def get_cached_agy_version() -> str:
+    now = time.time()
+    if _VERSION_CACHE["value"] is not None and (now - _VERSION_CACHE["ts"]) < 300:
+        return _VERSION_CACHE["value"]
+    ver = run_cmd(cmd=[AGY_BIN, "--version"], timeout=8)
+    val = ver["stdout"].strip() or "not-installed"
+    _VERSION_CACHE["value"] = val
+    _VERSION_CACHE["ts"] = now
+    return val
 
 BASE_ENV = os.environ.copy()
 BASE_ENV["HOME"] = str(HOME_DIR)
@@ -430,12 +442,15 @@ class PanelHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _send_file(self, path: Path, content_type: str):
         if not path.exists():
@@ -474,11 +489,10 @@ class PanelHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/info":
-            ver = run_cmd(cmd=[AGY_BIN, "--version"], timeout=10)
             eng = load_engine_config()
             self._send_json(
                 {
-                    "version": ver["stdout"].strip() or "not-installed",
+                    "version": get_cached_agy_version(),
                     "hostname": socket.gethostname(),
                     "user": os.environ.get("USER", HOME_DIR.name),
                     "agy_path": AGY_BIN,
@@ -625,6 +639,8 @@ class PanelHandler(BaseHTTPRequestHandler):
 
 
 def main():
+    # Pre-warm agy version cache before accepting requests so /api/info is always <1ms
+    get_cached_agy_version()
     server = ThreadingHTTPServer((HOST, PORT), PanelHandler)
     print(f"AGY Panel listening on http://{HOST}:{PORT} (agy={AGY_BIN})", flush=True)
     server.serve_forever()
