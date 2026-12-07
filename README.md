@@ -42,6 +42,7 @@
   - AI 一键诊断主机网络
   - 系统资源监控（CPU 负载、内存、磁盘）与 Docker 容器运行状态/资源快照
 - **⭐ 自定义快捷按钮**：支持在网页端自由添加/删除常用 Prompt 按钮（持久化保存在 `~/.config/agy-panel/custom_actions.json`）。
+- **🧠 多 AI 引擎自由切换（支持国内直连 & 本地离线模型）**：除默认 `agy` CLI 外，点击顶部 **「⚙️ AI 引擎」** 即可一键接入 **DeepSeek、通义千问 Qwen、智谱 GLM、Kimi、Ollama 本地大模型** 或任意 OpenAI 兼容 API，无外网环境也能畅享 AI 管家！
 - **💬 多轮连续对话记忆**：支持记住上下文连续追问（基于 `conversation_id`），随时点击「新对话」重置；支持下拉选择模型（`--model`）与推理速度（`low`/`medium`/`high`），`Ctrl + Enter` 快捷发送。
 - **🌐 中/英文界面一键切换**：右上角随时切换中文与英文界面。
 - **🔐 可选访问令牌保护**：配置 `AGY_PANEL_TOKEN` 后自动启用令牌校验，防止未授权访问。
@@ -105,6 +106,7 @@ AGY_PANEL_PORT=18765 AGY_PANEL_TOKEN="你的访问令牌" ./scripts/install.sh
 - **📡 Remote Control**: Check status, start, or stop `agy remote-control` directly from the browser.
 - **🛠️ NAS & Network Ops Toolkit**: Instant Network & DNS diagnostics, one-click AI network diagnosis, system health snapshot (CPU, RAM, disk), and Docker container status/stats.
 - **⭐ Custom Quick-Action Buttons**: Add and delete custom prompt shortcuts directly from the UI (persisted in `~/.config/agy-panel/custom_actions.json`).
+- **🧠 Multi-AI Engine Support (China-Direct & Local Offline)**: Beyond the default `agy` CLI, click **⚙️ AI Engine** to connect **DeepSeek, Qwen, GLM, Kimi, local Ollama**, or any OpenAI-compatible API — works even in offline or domestic-only networks!
 - **💬 Multi-Turn Chat with Memory**: Persists `conversation_id` across turns so you can ask follow-ups and let `agy` execute tasks step by step, with a 1-click **New Chat** button, model & effort selectors (`low`/`medium`/`high`), and `Ctrl+Enter`.
 - **🌐 Bilingual UI (ZH / EN)**: Instant Chinese / English toggle in the header.
 - **🔐 Optional Token Auth**: Set `AGY_PANEL_TOKEN` to protect all API endpoints.

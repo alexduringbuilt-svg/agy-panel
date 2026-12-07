@@ -11,6 +11,8 @@ import shutil
 import socket
 import subprocess
 import time
+import urllib.error
+import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +22,19 @@ APP_DIR = Path(__file__).resolve().parent
 HOME_DIR = Path(os.environ.get("HOME", str(Path.home())))
 CONFIG_DIR = Path(os.environ.get("AGY_PANEL_CONFIG_DIR", str(HOME_DIR / ".config" / "agy-panel")))
 CUSTOM_ACTIONS_FILE = CONFIG_DIR / "custom_actions.json"
+ENGINE_CONFIG_FILE = CONFIG_DIR / "engine.json"
+
+OPENAI_SESSIONS = {}
+
+ENGINE_PRESETS = {
+    "agy": {"label": "agy CLI (Default)", "base_url": "", "model": ""},
+    "deepseek": {"label": "DeepSeek (国内直连)", "base_url": "https://api.deepseek.com/v1", "model": "deepseek-chat"},
+    "qwen": {"label": "通义千问 Qwen (国内直连)", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
+    "glm": {"label": "智谱 GLM (国内直连)", "base_url": "https://open.bigmodel.cn/api/paas/v4", "model": "glm-4-flash"},
+    "kimi": {"label": "Kimi / Moonshot (国内直连)", "base_url": "https://api.moonshot.cn/v1", "model": "moonshot-v1-8k"},
+    "ollama": {"label": "Ollama 本地大模型 (纯离线)", "base_url": "http://127.0.0.1:11434/v1", "model": "qwen2.5:7b"},
+    "custom": {"label": "Custom OpenAI-Compatible API", "base_url": "", "model": ""},
+}
 
 HOST = os.environ.get("AGY_PANEL_HOST", "0.0.0.0")
 PORT = int(os.environ.get("AGY_PANEL_PORT", "18765"))
@@ -305,6 +320,99 @@ def save_custom_actions(items):
     )
 
 
+def load_engine_config():
+    default_cfg = {
+        "provider": os.environ.get("AGY_PANEL_PROVIDER", "agy"),
+        "base_url": os.environ.get("AGY_PANEL_API_BASE", ""),
+        "api_key": os.environ.get("AGY_PANEL_API_KEY", ""),
+        "model": os.environ.get("AGY_PANEL_API_MODEL", ""),
+    }
+    if ENGINE_CONFIG_FILE.exists():
+        try:
+            saved = json.loads(ENGINE_CONFIG_FILE.read_text(encoding="utf-8"))
+            if isinstance(saved, dict):
+                default_cfg.update({k: v for k, v in saved.items() if v is not None})
+        except Exception:
+            pass
+    return default_cfg
+
+
+def save_engine_config(cfg):
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    ENGINE_CONFIG_FILE.write_text(
+        json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    try:
+        os.chmod(ENGINE_CONFIG_FILE, 0o600)
+    except Exception:
+        pass
+
+
+def call_openai_compatible(cfg, prompt: str, model_override: str = "", conv_id: str = ""):
+    started = time.time()
+    base_url = cfg.get("base_url", "").rstrip("/")
+    api_key = cfg.get("api_key", "").strip()
+    model = (model_override or cfg.get("model") or "").strip()
+    if not base_url or not model:
+        return {
+            "ok": False, "code": -1, "stdout": "",
+            "stderr": "Please configure API Base URL and Model Name in AI Engine settings first.",
+            "elapsed": 0.0, "conversation_id": conv_id, "total_tokens": None,
+        }
+
+    cid = conv_id or uuid.uuid4().hex[:12]
+    history = OPENAI_SESSIONS.get(cid)
+    if not history:
+        sys_info = run_cmd(shell_script="uname -srm; free -h | head -n 2; df -h / /vol1 2>/dev/null | head -n 3", timeout=5)
+        sys_ctx = sys_info["stdout"].strip()
+        history = [{
+            "role": "system",
+            "content": (
+                "You are a helpful AI assistant embedded inside AGY Panel on a Linux / fnOS NAS host. "
+                "Answer concisely in the user's language with practical, safe steps.\n"
+                f"Host snapshot:\n{sys_ctx}"
+            ),
+        }]
+    history.append({"role": "user", "content": prompt})
+    if len(history) > 21:
+        history = [history[0]] + history[-20:]
+
+    url = f"{base_url}/chat/completions"
+    body = json.dumps({"model": model, "messages": history}, ensure_ascii=False).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=PROMPT_TIMEOUT) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        elapsed = round(time.time() - started, 2)
+        reply = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        tokens = data.get("usage", {}).get("total_tokens")
+        history.append({"role": "assistant", "content": reply})
+        OPENAI_SESSIONS[cid] = history
+        return {
+            "ok": True, "code": 0, "stdout": reply, "stderr": "",
+            "elapsed": elapsed, "conversation_id": cid, "total_tokens": tokens,
+        }
+    except urllib.error.HTTPError as exc:
+        elapsed = round(time.time() - started, 2)
+        err_body = exc.read().decode("utf-8", errors="replace")[:500]
+        return {
+            "ok": False, "code": exc.code, "stdout": "",
+            "stderr": f"HTTP {exc.code}: {err_body}",
+            "elapsed": elapsed, "conversation_id": cid, "total_tokens": None,
+        }
+    except Exception as exc:
+        elapsed = round(time.time() - started, 2)
+        return {
+            "ok": False, "code": -1, "stdout": "",
+            "stderr": str(exc),
+            "elapsed": elapsed, "conversation_id": cid, "total_tokens": None,
+        }
+
+
 class PanelHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
@@ -367,16 +475,29 @@ class PanelHandler(BaseHTTPRequestHandler):
 
         if path == "/api/info":
             ver = run_cmd(cmd=[AGY_BIN, "--version"], timeout=10)
+            eng = load_engine_config()
             self._send_json(
                 {
-                    "version": ver["stdout"].strip() or "unknown",
+                    "version": ver["stdout"].strip() or "not-installed",
                     "hostname": socket.gethostname(),
                     "user": os.environ.get("USER", HOME_DIR.name),
                     "agy_path": AGY_BIN,
                     "port": PORT,
                     "auth_required": bool(AUTH_TOKEN),
+                    "provider": eng.get("provider", "agy"),
+                    "provider_model": eng.get("model", ""),
                 }
             )
+        elif path == "/api/engine":
+            eng = load_engine_config()
+            self._send_json({
+                "ok": True,
+                "provider": eng.get("provider", "agy"),
+                "base_url": eng.get("base_url", ""),
+                "model": eng.get("model", ""),
+                "has_api_key": bool(eng.get("api_key")),
+                "presets": ENGINE_PRESETS,
+            })
         elif path == "/api/usage":
             self._send_json(get_usage_data())
         elif path == "/api/models":
@@ -411,6 +532,27 @@ class PanelHandler(BaseHTTPRequestHandler):
             )
             res["label"] = spec["label"]
             self._send_json(res)
+        elif path == "/api/engine":
+            eng = load_engine_config()
+            provider = str(payload.get("provider", "agy")).strip()
+            base_url = str(payload.get("base_url", "")).strip()
+            model = str(payload.get("model", "")).strip()
+            api_key = str(payload.get("api_key", "")).strip()
+            eng["provider"] = provider
+            eng["base_url"] = base_url
+            eng["model"] = model
+            if api_key:
+                eng["api_key"] = api_key
+            elif provider in ("agy", "ollama") and payload.get("clear_key"):
+                eng["api_key"] = ""
+            save_engine_config(eng)
+            self._send_json({
+                "ok": True,
+                "provider": eng["provider"],
+                "base_url": eng["base_url"],
+                "model": eng["model"],
+                "has_api_key": bool(eng.get("api_key")),
+            })
         elif path == "/api/prompt":
             prompt = str(payload.get("prompt", "")).strip()
             model = str(payload.get("model", "")).strip()
@@ -418,6 +560,13 @@ class PanelHandler(BaseHTTPRequestHandler):
             conv_id = str(payload.get("conversation_id", "")).strip()
             if not prompt:
                 self._send_json({"ok": False, "stderr": "Prompt cannot be empty"}, status=400)
+                return
+            eng = load_engine_config()
+            if eng.get("provider", "agy") != "agy":
+                res = call_openai_compatible(eng, prompt, model_override=model, conv_id=conv_id)
+                short = prompt[:42] + ("..." if len(prompt) > 42 else "")
+                res["label"] = f"{eng.get('provider')} ({model or eng.get('model')}) · \"{short}\""
+                self._send_json(res)
                 return
             cmd = build_agy_prompt_cmd(
                 prompt=prompt,

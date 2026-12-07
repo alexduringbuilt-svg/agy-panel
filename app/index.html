@@ -193,6 +193,7 @@
       <div class="status-row">
         <span class="pill"><span class="dot" id="auth-dot"></span><span id="auth-text">...</span></span>
         <span class="pill" id="ver-pill">agy --</span>
+        <button class="btn" onclick="openEngineModal()" id="engine-btn">⚙️ AI 引擎</button>
         <label class="pill" style="cursor:pointer;">
           <input type="checkbox" id="auto-refresh" onchange="toggleAutoRefresh()" />
           <span data-i18n="autoRefresh">5m 自动刷新</span>
@@ -281,6 +282,32 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="engine-modal" onclick="if(event.target===this) closeEngineModal()">
+    <div class="modal" style="max-width:460px;">
+      <h3 data-i18n="engineTitle">⚙️ AI 引擎设置（支持国内直连 / 本地模型）</h3>
+      <p class="meta" data-i18n="engineDesc">默认使用 agy CLI；无外网环境可一键切换 DeepSeek、通义千问、智谱 GLM、Kimi、Ollama 本地模型或任意 OpenAI 兼容 API。</p>
+      <label class="meta">AI Provider / 引擎类型</label>
+      <select id="eng-provider" onchange="onProviderChange()">
+        <option value="agy">agy CLI (Default)</option>
+        <option value="deepseek">DeepSeek (国内直连)</option>
+        <option value="qwen">通义千问 Qwen (国内直连)</option>
+        <option value="glm">智谱 GLM (国内直连)</option>
+        <option value="kimi">Kimi / Moonshot (国内直连)</option>
+        <option value="ollama">Ollama 本地大模型 (纯离线)</option>
+        <option value="custom">Custom OpenAI-Compatible API</option>
+      </select>
+      <div id="eng-api-fields" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="text" id="eng-base-url" placeholder="API Base URL (e.g. https://api.deepseek.com/v1)" />
+        <input type="text" id="eng-model" placeholder="Model Name (e.g. deepseek-chat / qwen-plus)" />
+        <input type="password" id="eng-api-key" placeholder="API Key (留空表示保持已保存密钥；Ollama 可不填)" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+        <button class="btn" onclick="closeEngineModal()" data-i18n="cancelBtn">取消</button>
+        <button class="btn btn-primary" onclick="saveEngine()" data-i18n="saveBtn">保存并切换</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const I18N = {
       zh: {
@@ -309,6 +336,9 @@
         authTitle: '🔐 访问令牌验证',
         authDesc: '当前面板已启用 AGY_PANEL_TOKEN 保护，请输入访问令牌：',
         authSubmit: '确认进入',
+        engineTitle: '⚙️ AI 引擎设置（支持国内直连 / 本地模型）',
+        engineDesc: '默认使用 agy CLI；无外网环境可一键切换 DeepSeek、通义千问、智谱 GLM、Kimi、Ollama 本地模型或任意 OpenAI 兼容 API。',
+        cancelBtn: '取消', saveBtn: '保存并切换',
         footer: 'AGY Panel · 第三方开源社区控制面板，与 Google 无任何关联或授权关系（MIT License）。',
         chips: [
           ['排查 IPv6 DNS 超时', '帮我排查一下当前主机 IPv6 DNS 解析偶尔超时的问题，只检查不修改'],
@@ -358,6 +388,9 @@
         authTitle: '🔐 Access Token Required',
         authDesc: 'This panel is protected by AGY_PANEL_TOKEN. Please enter your token:',
         authSubmit: 'Unlock',
+        engineTitle: '⚙️ AI Engine Settings (Multi-Backend)',
+        engineDesc: 'Defaults to agy CLI. Switch anytime to DeepSeek, Qwen, GLM, Kimi, local Ollama, or any OpenAI-compatible API.',
+        cancelBtn: 'Cancel', saveBtn: 'Save & Switch',
         footer: 'AGY Panel · Unofficial open-source community dashboard for the agy CLI. Not affiliated with or endorsed by Google (MIT License).',
         chips: [
           ['Diagnose DNS', 'Inspect /etc/resolv.conf, IPv4/IPv6 DNS resolution, and latency without making changes'],
@@ -530,11 +563,65 @@
       }
     }
 
+    let activeEnginePresets = {};
+
+    async function openEngineModal() {
+      try {
+        const data = await apiFetch('/api/engine');
+        activeEnginePresets = data.presets || {};
+        document.getElementById('eng-provider').value = data.provider || 'agy';
+        document.getElementById('eng-base-url').value = data.base_url || '';
+        document.getElementById('eng-model').value = data.model || '';
+        document.getElementById('eng-api-key').value = '';
+        document.getElementById('eng-api-key').placeholder = data.has_api_key
+          ? 'API Key 已保存（留空保持不变，输入新值则覆盖）'
+          : 'API Key (Ollama 本地模型可留空)';
+        toggleEngineFields();
+        document.getElementById('engine-modal').classList.add('open');
+      } catch (e) {}
+    }
+    function closeEngineModal() {
+      document.getElementById('engine-modal').classList.remove('open');
+    }
+    function toggleEngineFields() {
+      const p = document.getElementById('eng-provider').value;
+      document.getElementById('eng-api-fields').style.display = p === 'agy' ? 'none' : 'flex';
+    }
+    function onProviderChange() {
+      const p = document.getElementById('eng-provider').value;
+      const preset = activeEnginePresets[p];
+      if (preset) {
+        if (preset.base_url !== undefined) document.getElementById('eng-base-url').value = preset.base_url;
+        if (preset.model !== undefined) document.getElementById('eng-model').value = preset.model;
+      }
+      toggleEngineFields();
+    }
+    async function saveEngine() {
+      const provider = document.getElementById('eng-provider').value;
+      const base_url = document.getElementById('eng-base-url').value.trim();
+      const model = document.getElementById('eng-model').value.trim();
+      const api_key = document.getElementById('eng-api-key').value.trim();
+      try {
+        const data = await apiFetch('/api/engine', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ provider, base_url, model, api_key })
+        });
+        if (data.ok) {
+          closeEngineModal();
+          resetConversation();
+          loadInfo();
+        }
+      } catch (e) {}
+    }
+
     async function loadInfo() {
       try {
         const data = await apiFetch('/api/info');
         document.getElementById('ver-pill').textContent = `agy v${data.version}`;
         document.getElementById('host-sub').textContent = `${data.user}@${data.hostname} · :${data.port}`;
+        const eb = document.getElementById('engine-btn');
+        if (eb) eb.textContent = data.provider && data.provider !== 'agy' ? `⚙️ ${data.provider.toUpperCase()}` : '⚙️ AI 引擎';
       } catch (e) {}
     }
 
