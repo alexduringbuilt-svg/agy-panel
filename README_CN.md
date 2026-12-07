@@ -31,10 +31,11 @@
 
 ## 🎬 视频演示
 
-[![AGY Panel 中文演示视频](assets/demo_preview.jpg)](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+[![AGY Panel 演示视频](assets/demo_preview.jpg)](https://youtu.be/L23Xl7LCDbM)
 
-- 📺 **中文解说演示视频（1080p · 中英双语字幕）**：[点击观看 / 下载 `AGY_Panel_v1.2_ZH_Bilibili.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
-- ▶️ **English Demo Video (1080p · Bilingual Subtitles)**: [Watch / Download `AGY_Panel_v1.2_EN_YouTube.mp4`](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
+- ▶️ **YouTube 在线观看（1080p · 中英双语字幕）**：https://youtu.be/L23Xl7LCDbM
+- 📺 **中文解说演示视频（1080p 直链下载）**：[AGY_Panel_v1.2_ZH_Bilibili.mp4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+- 📥 **English Demo Video (Direct Download)**: [AGY_Panel_v1.2_EN_YouTube.mp4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
 
 ---
 
