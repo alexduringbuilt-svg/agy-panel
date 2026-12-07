@@ -34,11 +34,11 @@
 ## 🇨🇳 中文说明
 
 ### 🎬 视频演示（Video Demo）
-[![AGY Panel Demo Video](assets/demo_preview.jpg)](https://youtu.be/L23Xl7LCDbM)
+[![AGY Panel 中文演示视频](assets/demo_preview.jpg)](https://www.bilibili.com/video/BV1ZwkUzWEHw/)
 
-- ▶️ **YouTube 在线观看（1080p · 中英双语字幕）**：https://youtu.be/L23Xl7LCDbM
-- 📺 **中文解说演示视频（1080p 直链下载）**：[AGY_Panel_v1.2_ZH_Bilibili.mp4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
-- 📥 **English Demo Video (1080p Direct Download)**: [AGY_Panel_v1.2_EN_YouTube.mp4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
+- 📺 **B站在线观看（中文解说 · 1080p 双语字幕）**：https://www.bilibili.com/video/BV1ZwkUzWEHw/
+- ▶️ **YouTube 在线观看（English · 1080p 双语字幕）**：https://youtu.be/L23Xl7LCDbM
+- 📥 **离线下载（GitHub Releases）**：[中文版 MP4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4) · [English MP4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
 
 ### 功能特性
 - **📊 实时额度监控**：彩色进度条直观展示「每周剩余额度」与「5 小时剩余额度」，附带本地重置时间、实时倒计时及 5 分钟自动刷新开关。
@@ -110,9 +110,9 @@ AGY_PANEL_PORT=18765 AGY_PANEL_TOKEN="你的访问令牌" ./scripts/install.sh
 ### 🎬 Video Demo
 [![AGY Panel Demo Video](assets/demo_preview.jpg)](https://youtu.be/L23Xl7LCDbM)
 
-- ▶️ **Watch on YouTube (1080p · Bilingual Subtitles)**: https://youtu.be/L23Xl7LCDbM
-- 📥 **English Demo Video (Direct Download)**: [AGY_Panel_v1.2_EN_YouTube.mp4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4)
-- 📺 **Chinese Demo Video (Direct Download)**: [AGY_Panel_v1.2_ZH_Bilibili.mp4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
+- ▶️ **Watch on YouTube (English · 1080p Bilingual Subtitles)**: https://youtu.be/L23Xl7LCDbM
+- 📺 **Watch on Bilibili (Chinese · 1080p Bilingual Subtitles)**: https://www.bilibili.com/video/BV1ZwkUzWEHw/
+- 📥 **Direct Downloads**: [English MP4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_EN_YouTube.mp4) · [Chinese MP4](https://github.com/alexduringbuilt-svg/agy-panel/releases/download/v1.2.0/AGY_Panel_v1.2_ZH_Bilibili.mp4)
 
 ### Features
 - **📊 Real-Time Quota Monitor**: Visual progress bars for Weekly and 5-Hour remaining limits, local reset timestamps, live countdowns, and optional 5-minute auto-refresh.
