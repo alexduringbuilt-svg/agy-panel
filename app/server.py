@@ -24,6 +24,8 @@ CUSTOM_ACTIONS_FILE = CONFIG_DIR / "custom_actions.json"
 HOST = os.environ.get("AGY_PANEL_HOST", "0.0.0.0")
 PORT = int(os.environ.get("AGY_PANEL_PORT", "18765"))
 AUTH_TOKEN = os.environ.get("AGY_PANEL_TOKEN", "").strip()
+PROMPT_TIMEOUT = int(os.environ.get("AGY_PANEL_PROMPT_TIMEOUT", "180"))
+ALLOW_TOOLS = os.environ.get("AGY_PANEL_ALLOW_TOOLS", "true").strip().lower() not in ("0", "false", "no")
 
 
 def resolve_agy_bin() -> str:
@@ -89,6 +91,18 @@ echo "=== Resource Usage (Snapshot) ==="
 docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}" 2>&1
 """
 
+def build_agy_prompt_cmd(prompt: str, model: str = "", effort: str = "low"):
+    cmd = [AGY_BIN]
+    if ALLOW_TOOLS:
+        cmd.append("--dangerously-skip-permissions")
+    if model:
+        cmd += ["--model", model]
+    if effort in ("low", "medium", "high", "xhigh", "max"):
+        cmd += ["--effort", effort]
+    cmd += ["--print-timeout", f"{max(PROMPT_TIMEOUT - 5, 30)}s", "-p", prompt]
+    return cmd
+
+
 ACTIONS = {
     "usage": {
         "label": "Quota Usage (agy usage)",
@@ -122,12 +136,11 @@ ACTIONS = {
     },
     "ai_net_debug": {
         "label": "AI Network Diagnosis",
-        "cmd": [
-            AGY_BIN,
-            "-p",
-            "Check this host's network interfaces, default routes, DNS configuration, and connectivity to common domestic and international endpoints. Summarize the status concisely and list any optimization tips.",
-        ],
-        "timeout": 120,
+        "cmd": build_agy_prompt_cmd(
+            "Check this host's network interfaces, default routes, DNS configuration, and IPv4 connectivity (using curl -4 --max-time 5) to common domestic and international endpoints. Summarize the status concisely and list any optimization tips.",
+            effort="low",
+        ),
+        "timeout": PROMPT_TIMEOUT,
     },
     "remote_status": {
         "label": "Remote Control Status",
@@ -169,6 +182,7 @@ def run_cmd(cmd=None, shell_script=None, timeout=60):
             proc = subprocess.run(
                 ["bash", "-c", shell_script],
                 env=BASE_ENV,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 timeout=timeout,
@@ -177,6 +191,7 @@ def run_cmd(cmd=None, shell_script=None, timeout=60):
             proc = subprocess.run(
                 cmd,
                 env=BASE_ENV,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 timeout=timeout,
@@ -389,14 +404,12 @@ class PanelHandler(BaseHTTPRequestHandler):
         elif path == "/api/prompt":
             prompt = str(payload.get("prompt", "")).strip()
             model = str(payload.get("model", "")).strip()
+            effort = str(payload.get("effort", "low")).strip().lower()
             if not prompt:
                 self._send_json({"ok": False, "stderr": "Prompt cannot be empty"}, status=400)
                 return
-            cmd = [AGY_BIN]
-            if model:
-                cmd += ["--model", model]
-            cmd += ["-p", prompt]
-            res = run_cmd(cmd=cmd, timeout=120)
+            cmd = build_agy_prompt_cmd(prompt=prompt, model=model, effort=effort)
+            res = run_cmd(cmd=cmd, timeout=PROMPT_TIMEOUT)
             short = prompt[:42] + ("..." if len(prompt) > 42 else "")
             res["label"] = f"agy{' --model ' + model if model else ''} -p \"{short}\""
             self._send_json(res)

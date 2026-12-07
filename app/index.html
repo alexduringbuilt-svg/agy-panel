@@ -58,7 +58,8 @@
       border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
     }
     .card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    .card-title { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+    .card-title { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-title > span:first-child { white-space: nowrap; }
     .btn {
       appearance: none; border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); padding: 7px 13px; border-radius: 10px; font-size: 12.5px;
@@ -225,8 +226,13 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title" data-i18n="promptTitle">💬 向宿主机 agy 发送指令</div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <select id="model-select" title="Model"><option value="">Default Model</option></select>
+          <select id="effort-select" title="Reasoning Effort">
+            <option value="low" selected>Fast (low)</option>
+            <option value="medium">Balanced (medium)</option>
+            <option value="high">Deep (high)</option>
+          </select>
           <span class="meta">Ctrl + Enter</span>
         </div>
       </div>
@@ -365,6 +371,7 @@
     let customActions = [];
     let busy = false;
     let refreshTimer = null;
+    let elapsedTimer = null;
 
     function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
     function getToken() { return localStorage.getItem('agy_panel_token') || ''; }
@@ -460,9 +467,16 @@
     function setBusy(state, label) {
       busy = state;
       document.querySelectorAll('.action-btn, #send-btn').forEach(el => el.disabled = state);
+      if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
       if (state) {
-        document.getElementById('out-meta').textContent = `· ${label} ...`;
-        document.getElementById('output').textContent = `⏳ Running "${label}"...`;
+        const started = Date.now();
+        const update = () => {
+          const sec = Math.floor((Date.now() - started) / 1000);
+          document.getElementById('out-meta').textContent = `· ${label} · ${sec}s`;
+          document.getElementById('output').textContent = `⏳ Running "${label}"... (${sec}s)`;
+        };
+        update();
+        elapsedTimer = setInterval(update, 1000);
       }
     }
 
@@ -604,13 +618,14 @@
       if (busy) return;
       const prompt = document.getElementById('prompt-input').value.trim();
       const model = document.getElementById('model-select').value;
+      const effort = document.getElementById('effort-select').value;
       if (!prompt) return;
       setBusy(true, 'agy -p');
       try {
         const data = await apiFetch('/api/prompt', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ prompt, model })
+          body: JSON.stringify({ prompt, model, effort })
         });
         const text = [data.stdout, data.stderr].filter(Boolean).join('\n').trim() || '(No output)';
         document.getElementById('out-meta').textContent = `· ${data.label || 'agy'} · ${data.ok ? '✅ OK' : '⚠️ Exit ' + data.code} · ${data.elapsed}s`;

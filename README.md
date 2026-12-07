@@ -5,15 +5,14 @@
 <h1 align="center">AGY Panel</h1>
 
 <p align="center">
+  <strong>轻量级、零依赖的 <code>agy</code> CLI 网页控制面板，专为 Linux 与飞牛 fnOS NAS 打造。</strong><br/>
   <strong>Lightweight, zero-dependency web dashboard for the <code>agy</code> CLI on Linux &amp; fnOS NAS.</strong>
 </p>
 
 <p align="center">
-  <a href="README_CN.md">简体中文</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#fnos-desktop-app-fpk">fnOS Desktop Icon (.fpk)</a> ·
-  <a href="#configuration">Configuration</a>
+  <a href="#中文说明">简体中文</a> ·
+  <a href="#english-documentation">English</a> ·
+  <a href="https://github.com/alexduringbuilt-svg/agy-panel/releases">Releases (.fpk)</a>
 </p>
 
 <p align="center">
@@ -25,117 +24,118 @@
 
 ---
 
-> **Disclaimer:** AGY Panel is an independent, unofficial open-source community tool designed as a convenient local web UI wrapper around the `agy` CLI. It is **not** affiliated with, endorsed by, or sponsored by Google. All icons and code in this repository are 100% original and MIT-licensed. No proprietary binaries are bundled.
+> **免责声明 / Disclaimer:**  
+> AGY Panel 是社区独立开发的非官方开源工具，仅作为本地 `agy` 命令行客户端的 Web 图形封装，与 Google 无任何关联、背书或授权关系。本仓库内所有代码与图标均为 100% 原创并采用 MIT 协议开源，不包含任何闭源二进制文件。  
+> AGY Panel is an independent, unofficial open-source community web UI wrapper around the `agy` CLI. It is **not** affiliated with, endorsed by, or sponsored by Google. All code and icons in this repository are 100% original and MIT-licensed. No proprietary binaries are bundled.
 
 ---
 
-## Features
+<a id="中文说明"></a>
+## 🇨🇳 中文说明
 
-- **📊 Real-Time Quota Monitor**: Visual progress bars for Weekly and 5-Hour remaining limits, local reset timestamps, live countdowns, and optional 5-minute auto-refresh.
-- **🧩 CLI Management**: One-click inspection of available models (`agy models`), installed plugins (`agy plugin list`), MCP servers (`agy mcp list`), conversation history (`agy conversations list`), and self-updates (`agy update`).
-- **📡 Remote Control**: Check status, start, or stop `agy remote-control` directly from the browser.
-- **🛠️ NAS & Network Ops Toolkit**:
-  - Instant Network & DNS check (interfaces, routes, `/etc/resolv.conf`, IPv4/IPv6 latency)
-  - One-click AI network diagnosis
-  - System health snapshot (CPU load, RAM, disk usage) & Docker container status/stats
-- **⭐ Custom Quick-Action Buttons**: Add and delete your own custom prompt shortcuts right from the web UI (persisted locally in `~/.config/agy-panel/custom_actions.json`).
-- **💬 Free-Form AI Prompting**: Send ad-hoc prompts with optional model selection (`--model`) and `Ctrl+Enter` shortcut.
-- **🌐 Bilingual UI (ZH / EN)**: Instant Chinese / English toggle in the header.
-- **🔐 Optional Token Protection**: Set `AGY_PANEL_TOKEN` to require token authentication before accessing API endpoints.
-- **🪶 Ultra-Lightweight**: Pure Python 3 standard library (`ThreadingHTTPServer`), zero `pip` dependencies, tiny memory footprint (~15 MB RAM).
+### 功能特性
+- **📊 实时额度监控**：彩色进度条直观展示「每周剩余额度」与「5 小时剩余额度」，附带本地重置时间、实时倒计时及 5 分钟自动刷新开关。
+- **🧩 CLI 生态管理**：一键查看可用模型（`agy models`）、已装插件（`agy plugin list`）、MCP 服务（`agy mcp list`）、历史会话（`agy conversations list`）及一键升级（`agy update`）。
+- **📡 远程控制管理**：网页内一键查看/启动/停止 `agy remote-control`，随时用手机或浏览器远程接管。
+- **🛠️ NAS & 网络运维工具箱**：
+  - 网络 & DNS 快速体检（网卡、路由、DNS、IPv4/IPv6 与常用站点延迟）
+  - AI 一键诊断主机网络
+  - 系统资源监控（CPU 负载、内存、磁盘）与 Docker 容器运行状态/资源快照
+- **⭐ 自定义快捷按钮**：支持在网页端自由添加/删除常用 Prompt 按钮（持久化保存在 `~/.config/agy-panel/custom_actions.json`）。
+- **💬 自由提问增强**：支持下拉选择指定模型（`--model`）、实时流式/非阻塞执行状态提示、支持 `Ctrl + Enter` 快捷发送。
+- **🌐 中/英文界面一键切换**：右上角随时切换中文与英文界面。
+- **🔐 可选访问令牌保护**：配置 `AGY_PANEL_TOKEN` 后自动启用令牌校验，防止未授权访问。
+- **🪶 极度轻量**：纯 Python 3 标准库编写，无需 `pip install`，常驻内存仅约 15 MB。
 
----
-
-## Prerequisites
-
-1. **Python 3.9+** on your Linux host / NAS.
-2. **`agy` CLI** installed and signed in under your user account:
+### 前置要求
+1. Linux / 飞牛 NAS 已安装 **Python 3.9+**（飞牛 Debian 12 默认自带 Python 3.11）。
+2. 已在当前用户下安装并登录 **`agy` CLI**：
    ```bash
    curl -fsSL https://antigravity.google/cli/install.sh | bash
-   agy   # Complete one-time sign-in
+   agy   # 按提示完成首次登录授权
    ```
 
----
-
-## Quick Start
-
-### Option 1: One-Line Install (Linux / fnOS)
-
+### 快速部署（Linux / 飞牛 NAS）
+**一键远程安装（自动配置开机自启）：**
+```bash
+AGY_PANEL_REPO="alexduringbuilt-svg/agy-panel" bash -c "$(curl -fsSL https://raw.githubusercontent.com/alexduringbuilt-svg/agy-panel/main/scripts/install.sh)"
+```
+或克隆仓库安装：
 ```bash
 git clone https://github.com/alexduringbuilt-svg/agy-panel.git
 cd agy-panel
 chmod +x scripts/install.sh
 ./scripts/install.sh
 ```
+安装完成后访问：`http://<你的NAS或服务器IP>:18765`
 
-Or install directly without cloning:
+### 飞牛 fnOS 桌面图标（.fpk）
+1. 先按上方步骤在飞牛宿主机启动后端服务；
+2. 前往 [GitHub Releases](https://github.com/alexduringbuilt-svg/agy-panel/releases) 下载对应架构的安装包（ARM 飞牛选 `arm64`，x86 飞牛选 `x86_64`）；
+3. 打开飞牛网页 → **应用中心** → **手动安装**，上传 `.fpk` 即可在飞牛桌面看到 **AGY Panel** 图标。
 
-```bash
-AGY_PANEL_REPO="alexduringbuilt-svg/agy-panel" bash -c "$(curl -fsSL https://raw.githubusercontent.com/alexduringbuilt-svg/agy-panel/main/scripts/install.sh)"
-```
-
-Once installed, open in your browser:
-
-```text
-http://<your-host-ip>:18765
-```
-
-### Option 2: Run Manually
-
-```bash
-python3 app/server.py
-```
-
----
-
-## fnOS Desktop App (.fpk)
-
-Want an **AGY Panel** icon directly on your fnOS desktop?
-
-1. Install and start the backend service on fnOS using [Quick Start](#quick-start) above.
-2. Download the matching `.fpk` package (`arm64` or `x86_64`) from [GitHub Releases](https://github.com/alexduringbuilt-svg/agy-panel/releases) — or build it yourself:
-   ```bash
-   ./scripts/build-fpk.sh arm64 1.0.0   # or x86_64
-   ```
-3. Open **fnOS App Center → Manual Install (手动安装)** and upload the `.fpk` file.
-
----
-
-## Configuration
-
-All settings are controlled via environment variables:
-
-| Variable | Default | Description |
+### 环境变量配置
+| 变量名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `AGY_PANEL_HOST` | `0.0.0.0` | Listen address |
-| `AGY_PANEL_PORT` | `18765` | Listen port |
-| `AGY_PANEL_TOKEN` | *(empty)* | Optional access token; when set, the UI prompts for it |
-| `AGY_BIN` | auto-detected | Custom path to the `agy` executable |
-| `AGY_PANEL_CONFIG_DIR` | `~/.config/agy-panel` | Directory storing custom quick-action buttons |
+| `AGY_PANEL_HOST` | `0.0.0.0` | 监听地址 |
+| `AGY_PANEL_PORT` | `18765` | 监听端口 |
+| `AGY_PANEL_TOKEN` | *(空)* | 可选访问密码/令牌，设置后网页需输入令牌才能操作 |
+| `AGY_PANEL_PROMPT_TIMEOUT` | `180` | AI 单次指令超时时间（秒） |
+| `AGY_PANEL_ALLOW_TOOLS` | `true` | 是否允许 AI 自主执行排查命令（开启时附加 `--dangerously-skip-permissions` 以避免无交互模式卡住） |
+| `AGY_BIN` | 自动探测 | 自定义 `agy` 可执行文件路径 |
 
-Example with token protection and custom port:
-
+带密码保护安装示例：
 ```bash
-AGY_PANEL_PORT=18765 AGY_PANEL_TOKEN="my-secret-token" ./scripts/install.sh
+AGY_PANEL_PORT=18765 AGY_PANEL_TOKEN="你的访问令牌" ./scripts/install.sh
 ```
 
----
-
-## Uninstall
-
+### 卸载
 ```bash
 ./scripts/uninstall.sh
 ```
 
 ---
 
-## Security Notes
+<a id="english-documentation"></a>
+## 🇬🇧 English Documentation
 
-- By default, AGY Panel is intended for **trusted LAN / Tailscale / VPN** environments.
-- If you expose it outside your LAN (e.g. via reverse proxy), **always** set `AGY_PANEL_TOKEN` and serve it over HTTPS.
+### Features
+- **📊 Real-Time Quota Monitor**: Visual progress bars for Weekly and 5-Hour remaining limits, local reset timestamps, live countdowns, and optional 5-minute auto-refresh.
+- **🧩 CLI Management**: One-click inspection of available models (`agy models`), installed plugins (`agy plugin list`), MCP servers (`agy mcp list`), conversation history (`agy conversations list`), and self-updates (`agy update`).
+- **📡 Remote Control**: Check status, start, or stop `agy remote-control` directly from the browser.
+- **🛠️ NAS & Network Ops Toolkit**: Instant Network & DNS diagnostics, one-click AI network diagnosis, system health snapshot (CPU, RAM, disk), and Docker container status/stats.
+- **⭐ Custom Quick-Action Buttons**: Add and delete custom prompt shortcuts directly from the UI (persisted in `~/.config/agy-panel/custom_actions.json`).
+- **💬 Free-Form AI Prompting**: Send ad-hoc prompts with optional model selection (`--model`) and `Ctrl+Enter`.
+- **🌐 Bilingual UI (ZH / EN)**: Instant Chinese / English toggle in the header.
+- **🔐 Optional Token Auth**: Set `AGY_PANEL_TOKEN` to protect all API endpoints.
+- **🪶 Ultra-Lightweight**: Pure Python 3 standard library (`ThreadingHTTPServer`), zero `pip` dependencies (~15 MB RAM).
 
----
+### Quick Start
+1. Ensure **Python 3.9+** and **`agy` CLI** are installed and signed in (`agy`).
+2. Run the one-line installer (auto-configures `@reboot` autostart):
+   ```bash
+   AGY_PANEL_REPO="alexduringbuilt-svg/agy-panel" bash -c "$(curl -fsSL https://raw.githubusercontent.com/alexduringbuilt-svg/agy-panel/main/scripts/install.sh)"
+   ```
+3. Open `http://<your-host-ip>:18765` in your browser.
 
-## License
+### fnOS Desktop App (.fpk)
+1. Start the backend service on your fnOS host via Quick Start above.
+2. Download the matching `.fpk` (`arm64` or `x86_64`) from [GitHub Releases](https://github.com/alexduringbuilt-svg/agy-panel/releases) — or build locally with `./scripts/build-fpk.sh arm64 1.0.1`.
+3. Go to **fnOS App Center → Manual Install** and upload the `.fpk`.
 
+### Configuration
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AGY_PANEL_HOST` | `0.0.0.0` | Listen address |
+| `AGY_PANEL_PORT` | `18765` | Listen port |
+| `AGY_PANEL_TOKEN` | *(empty)* | Optional access token |
+| `AGY_PANEL_PROMPT_TIMEOUT` | `180` | Timeout (seconds) for AI prompt execution |
+| `AGY_PANEL_ALLOW_TOOLS` | `true` | Pass `--dangerously-skip-permissions` in headless mode so tool-calling prompts do not stall waiting for approval |
+| `AGY_BIN` | auto-detected | Custom path to `agy` executable |
+
+### Security Notes
+- Designed for trusted **LAN / Tailscale / VPN** environments.
+- If exposed to the public internet (e.g. via reverse proxy), **always** set `AGY_PANEL_TOKEN` and enable HTTPS.
+
+### License
 [MIT License](LICENSE)
