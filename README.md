@@ -28,6 +28,16 @@
 > AGY Panel 是社区独立开发的非官方开源工具，仅作为本地 `agy` 命令行客户端的 Web 图形封装，与 Google 无任何关联、背书或授权关系。本仓库内所有代码与图标均为 100% 原创并采用 MIT 协议开源，不包含任何闭源二进制文件。  
 > AGY Panel is an independent, unofficial open-source community web UI wrapper around the `agy` CLI. It is **not** affiliated with, endorsed by, or sponsored by Google. All code and icons in this repository are 100% original and MIT-licensed. No proprietary binaries are bundled.
 
+> [!WARNING]
+> **账号风控重要提醒 / Important Google Account Risk Notice:**  
+> 在无桌面 Linux / NAS 环境下运行 `agy` CLI（尤其是通过多人共享代理节点、频繁切换出口 IP、或与常用 PC 端同时多设备登录同一个 Google 主号时），**有较高概率触发 Google 安全风控**（如提示 `Eligibility check failed`、要求重新验证甚至触发刷脸/身份核验）。  
+> **避坑建议：**  
+> 1. **最稳妥方案（推荐）**：直接在面板顶部点 **「⚙️ AI 引擎」** 接入 **DeepSeek、通义千问、智谱 GLM、Kimi 或本地 Ollama**（基于 API Key 或纯本地运行，**完全不会触发 Google 账号风控**）；  
+> 2. 若需在 NAS 上使用 `agy` CLI，**切勿使用主力重要 Google 账号**，尽量使用干净固定的单一节点 IP，并避免开启高频自动刷新。  
+>
+> Running `agy` CLI on a headless Linux/NAS—especially behind shared/rotating proxy IPs or alongside another active PC session on the same Google account—**may trigger Google account security checks or eligibility verification** (`Eligibility check failed` / identity verification).  
+> **Recommendations:** Prefer **⚙️ AI Engine** (API-based providers or local **Ollama**, which carry zero account ban/verification risk), or avoid using your primary Google account on headless/shared-IP NAS setups.
+
 ---
 
 <a id="中文说明"></a>
